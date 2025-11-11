@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guess the Country – Outline Game</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      color: #fff;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #ui-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 50vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+
+    #stats {
+      position: absolute;
+      top: 16px;
+      right: 24px;
+      font-size: 0.9rem;
+      font-family: "Courier New", Courier, monospace;
+      opacity: 0.85;
+      white-space: nowrap;
+    }
+
+    #word-container {
+      text-align: center;
+      font-size: 1.8rem;
+      letter-spacing: 0.15em;
+      font-family: "Courier New", Courier, monospace;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+      white-space: nowrap;
+      margin-bottom: 24px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #input-area {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #guess-input {
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 999px;
+      padding: 10px 18px;
+      color: #fff;
+      min-width: 220px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    #guess-input::placeholder {
+      color: rgba(255, 255, 255, 0.4);
+    }
+
+    #show-answer,
+    #next {
+      background: transparent;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    #show-answer:hover,
+    #next:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    #feedback {
+      font-size: 0.9rem;
+      font-family: "Courier New", Courier, monospace;
+      text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+      margin-bottom: 8px;
+      min-height: 1.2em;
+      text-align: center;
+    }
+
+    #hint {
+      font-size: 0.9rem;
+      opacity: 0.6;
+      font-family: "Courier New", Courier, monospace;
+      text-align: center;
+      max-width: 90%;
+    }
+
+    #lang-screen,
+    #end-screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 20;
+    }
+
+    #lang-card,
+    #end-card {
+      background: rgba(10, 10, 10, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 16px;
+      padding: 30px 40px;
+      max-width: 420px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+    }
+
+    #lang-card h1 {
+      margin: 0 0 20px 0;
+      font-size: 1.5rem;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 1rem;
+      margin: 8px;
+      cursor: pointer;
+    }
+
+    .lang-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    #end-card h2 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 1.4rem;
+    }
+
+    #player-name {
+      margin-top: 12px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    #share-text {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      font-family: "Courier New", Courier, monospace;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(255, 255, 255, 0.2);
+      text-align: left;
+      word-break: break-word;
+    }
+
+    #play-again {
+      margin-top: 14px;
+      background: transparent;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      color: #fff;
+      padding: 8px 18px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    #play-again:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="ui-panel" style="display:none;">
+    <div id="stats">✅ 0 &nbsp;&nbsp; ❌ 0 &nbsp;&nbsp; ⏱ 60s</div>
+    <div id="word-container"></div>
+    <div id="input-area">
+      <input id="guess-input" type="text" autocomplete="off" />
+      <button id="show-answer"></button>
+      <button id="next"></button>
+    </div>
+    <div id="feedback"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div id="lang-screen">
+    <div id="lang-card">
+      <h1>🌍 Choose language / Elige idioma</h1>
+      <button class="lang-btn" id="lang-en">🇬🇧 English</button>
+      <button class="lang-btn" id="lang-es">🇪🇸 Español</button>
+    </div>
+  </div>
+
+  <div id="end-screen">
+    <div id="end-card">
+      <h2 id="end-title">⏱ Time's up!</h2>
+      <p id="final-score"></p>
+      <p id="final-details"></p>
+      <p id="name-label"></p>
+      <input id="player-name" type="text" />
+      <div id="share-text"></div>
+      <button id="play-again"></button>
+    </div>
+  </div>
+
+  <script>
+    const GEOJSON_PATH = "world-countries.geojson";
+    const ALLOWED_CODES = [
+      "US","CA","MX","BR","AR","CL","CO","CU",
+      "GB","FR","DE","IT","ES","PT","NL","BE","CH","AT","GR","IE",
+      "SE","NO","FI","DK","IS","PL","CZ","RU","TR",
+      "CN","IN","JP","KR","TH","ID","PH","VN",
+      "AU","NZ","EG","ZA","NG","MA","KE","ET","SA","AE"
+    ];
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const uiPanel = document.getElementById("ui-panel");
+    const wordContainer = document.getElementById("word-container");
+    const guessInput = document.getElementById("guess-input");
+    const showAnswerBtn = document.getElementById("show-answer");
+    const nextBtn = document.getElementById("next");
+    const feedback = document.getElementById("feedback");
+    const hintElement = document.getElementById("hint");
+    const statsEl = document.getElementById("stats");
+    const langScreen = document.getElementById("lang-screen");
+    const langEn = document.getElementById("lang-en");
+    const langEs = document.getElementById("lang-es");
+    const endScreen = document.getElementById("end-screen");
+    const endTitle = document.getElementById("end-title");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalDetailsEl = document.getElementById("final-details");
+    const nameLabel = document.getElementById("name-label");
+    const playerNameInput = document.getElementById("player-name");
+    const shareTextEl = document.getElementById("share-text");
+    const playAgainBtn = document.getElementById("play-again");
+
+    let LANG = "en";
+    const TEXT = {
+      en: {
+        inputPlaceholder: "Type the country and press Enter",
+        show: "Show answer",
+        next: "Next",
+        hint: "60-second challenge. Guess, then hit “Next” when you’re ready.",
+        correct: "✅ Correct!",
+        wrong: "❌ Try again!",
+        endTitle: "⏱ Time's up!",
+        nameLabel: "Drop your name or initials to share your score:",
+        playAgain: "Play again (new 60s run)",
+        scoreLine: (c) => `You guessed ${c} countries in 60 seconds.`,
+        wrongLine: (w) => `Wrong guesses: ${w}`,
+        share: (n, c, w) =>
+          `${n} guessed ${c} countries in 60 seconds with ${w} wrong in the Country Outline Game by PlayableDataLab.`
+      },
+      es: {
+        inputPlaceholder: "Escribe el país y pulsa Enter",
+        show: "Mostrar respuesta",
+        next: "Siguiente",
+        hint: "Reto de 60 segundos. Adivina y pulsa “Siguiente” cuando quieras continuar.",
+        correct: "✅ ¡Correcto!",
+        wrong: "❌ ¡Inténtalo de nuevo!",
+        endTitle: "⏱ ¡Tiempo agotado!",
+        nameLabel: "Escribe tu nombre o iniciales para compartir tu puntuación:",
+        playAgain: "Jugar otra vez (nueva ronda de 60s)",
+        scoreLine: (c) => `Adivinaste ${c} países en 60 segundos.`,
+        wrongLine: (w) => `Fallos: ${w}`,
+        share: (n, c, w) =>
+          `${n} adivinó ${c} países en 60 segundos con ${w} fallos en el juego de contornos de países de PlayableDataLab.`
+      }
+    };
+
+    let countries=[],filteredCountries=[],currentFeature=null,flatPoints=[];
+    let currentIndex=0,animationId=null,countryName="";
+    let letterIndices=[],revealedIndices=[],maxHints=0,showFullWord=false;
+    let SPEED=1,correctCount=0,wrongCount=0,timeLeft=60,timerInterval=null,gameRunning=false;
+    let regionNames=null;
+
+    window.addEventListener("resize",resizeCanvas);
+    langScreen.style.display="flex";
+    langEn.onclick=()=>setLanguage("en");
+    langEs.onclick=()=>setLanguage("es");
+
+    function setLanguage(lang){
+      LANG=lang;
+      if(typeof Intl!=="undefined"&&Intl.DisplayNames){
+        try{regionNames=new Intl.DisplayNames([LANG],{type:"region"});}catch(e){regionNames=null;}
+      }
+      langScreen.style.display="none";
+      uiPanel.style.display="flex";
+      const t=TEXT[LANG];
+      showAnswerBtn.textContent=t.show;
+      nextBtn.textContent=t.next;
+      guessInput.placeholder=t.inputPlaceholder;
+      hintElement.textContent=t.hint;
+      endTitle.textContent=t.endTitle;
+      nameLabel.textContent=t.nameLabel;
+      playAgainBtn.textContent=t.playAgain;
+      fetchGeo();
+    }
+
+    function fetchGeo(){
+      fetch(GEOJSON_PATH).then(r=>r.json()).then(data=>{
+        countries=data.features||[];
+        const set=new Set(ALLOWED_CODES);
+        filteredCountries=countries.filter(f=>set.has(String(f.properties?.cca2||"").toUpperCase()));
+        resizeCanvas();
+        startGame();
+      });
+    }
+
+    function resizeCanvas(){
+      const dpr=window.devicePixelRatio||1;
+      canvas.width=window.innerWidth*dpr;
+      canvas.height=window.innerHeight*dpr;
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      if(currentFeature)prepareGeometry(currentFeature);
+    }
+
+    function startGame(){
+      correctCount=0;wrongCount=0;timeLeft=60;updateStats();gameRunning=true;
+      endScreen.style.display="none";startTimer();startNewRound();
+    }
+
+    function startTimer(){
+      clearInterval(timerInterval);
+      timerInterval=setInterval(()=>{
+        if(!gameRunning)return;
+        timeLeft--;
+        if(timeLeft<=0){endGame();}
+        updateStats();
+      },1000);
+    }
+
+    function updateStats(){
+      statsEl.textContent=`✅ ${correctCount}   ❌ ${wrongCount}   ⏱ ${timeLeft}s`;
+    }
+
+    function endGame(){
+      gameRunning=false;clearInterval(timerInterval);
+      showFullWord=true;if(flatPoints.length){currentIndex=flatPoints.length-1;animate();}
+      const t=TEXT[LANG];
+      finalScoreEl.textContent=t.scoreLine(correctCount);
+      finalDetailsEl.textContent=t.wrongLine(wrongCount);
+      updateShareText();endScreen.style.display="flex";
+    }
+
+    function startNewRound(){
+      if(!gameRunning)return;
+      currentFeature=filteredCountries[Math.floor(Math.random()*filteredCountries.length)];
+      prepareCountryName(currentFeature);prepareGeometry(currentFeature);
+      currentIndex=0;showFullWord=false;revealedIndices=[];feedback.textContent="";
+      feedback.style.color="#fff";guessInput.value="";hintElement.textContent=TEXT[LANG].hint;
+      updateWordDisplay();cancelAnimationFrame(animationId);
+      animationId=requestAnimationFrame(animate);guessInput.focus();
+    }
+
+    function normalize(s){return s.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+
+    function prepareCountryName(f){
+      const code=String(f.properties?.cca2||"").toUpperCase();
+      let name=(regionNames&&regionNames.of(code))||f.properties.ADMIN||f.properties.NAME||code;
+      countryName=name.toUpperCase();
+      letterIndices=[];for(let i=0;i<countryName.length;i++){if(/[A-ZÁÉÍÓÚÑÜ]/.test(countryName[i]))letterIndices.push(i);}
+      maxHints=Math.max(1,Math.floor(letterIndices.length*0.4));revealedIndices=[];
+    }
+
+    function lonLatToMercator(lon,lat){
+      const λ=lon*Math.PI/180;const φ=lat*Math.PI/180;return[λ,Math.log(Math.tan(Math.PI/4+φ/2))];
+    }
+
+    function prepareGeometry(f){
+      const g=f.geometry;if(!g)return;let rings=[];
+      if(g.type==="Polygon")rings.push(g.coordinates[0]);
+      else if(g.type==="MultiPolygon")g.coordinates.forEach(p=>rings.push(p[0]));
+      const proj=rings.map(r=>r.map(([lon,lat])=>lonLatToMercator(lon,lat)));
+      let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+      proj.forEach(r=>r.forEach(([x,y])=>{minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}));
+      const cX=(minX+maxX)/2,cY=(minY+maxY)/2;
+      const mapW=canvas.clientWidth*0.5,mapH=canvas.clientHeight;
+      const s=0.8*Math.min(mapW/(maxX-minX),mapH/(maxY-minY));
+      const cx=mapW/2,cy=canvas.clientHeight/2;
+      flatPoints=[];proj.forEach(r=>r.forEach(([x,y],i)=>flatPoints.push({x:cx+(x-cX)*s,y:cy-(y-cY)*s,move:i===0})));
+      SPEED=flatPoints.length/(15*60);
+      if(SPEED<0.5)SPEED=0.5;
+    }
+
+    function revealRandomLetter(){
+      if(revealedIndices.length>=Math.min(maxHints,letterIndices.length))return;
+      const remaining=letterIndices.filter(i=>!revealedIndices.includes(i));
+      if(!remaining.length)return;
+      revealedIndices.push(remaining[Math.floor(Math.random()*remaining.length)]);
+      updateWordDisplay();
+    }
+
+    function updateWordDisplay(){
+      let html="";
+      for(let i=0;i<countryName.length;i++){
+        const ch=countryName[i];
+        if(ch===" "){html+="&nbsp;&nbsp;";}
+        else if(/[-’']/.test(ch)){html+=ch+"&nbsp;";}
+        else{html+=(showFullWord||revealedIndices.includes(i)?ch:"_")+"&nbsp;";}
+      }
+      wordContainer.innerHTML=html;
+    }
+
+    function checkGuess(){
+      if(!gameRunning||!currentFeature||showFullWord)return;
+      const guess=normalize(guessInput.value);
+      if(!guess)return;
+      const correct=normalize(countryName);
+      const code=String(currentFeature.properties?.cca2||"").toUpperCase();
+      if(guess===correct||guess===code){
+        showFullWord=true;correctCount++;updateStats();
+        feedback.textContent=TEXT[LANG].correct;feedback.style.color="#7CFC00";
+        if(flatPoints.length){currentIndex=flatPoints.length-1;animate();}
+      }else{
+        wrongCount++;updateStats();feedback.textContent=TEXT[LANG].wrong;feedback.style.color="#ff6666";
+      }
+    }
+
+    function revealAnswer(){
+      if(!gameRunning||!currentFeature)return;
+      showFullWord=true;updateWordDisplay();
+      feedback.textContent="💡 "+countryName;feedback.style.color="#ffd966";
+      if(flatPoints.length){currentIndex=flatPoints.length-1;animate();}
+    }
+
+    function updateShareText(){
+      const name=playerNameInput.value.trim()||(LANG==="en"?"Someone":"Alguien");
+      shareTextEl.textContent=TEXT[LANG].share(name,correctCount,wrongCount);
+    }
+
+    guessInput.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){checkGuess();}
+      e.stopPropagation();
+    });
+
+    showAnswerBtn.onclick=()=>revealAnswer();
+    nextBtn.onclick=()=>{if(gameRunning)startNewRound();};
+    playerNameInput.oninput=updateShareText;
+    playAgainBtn.onclick=()=>startGame();
+
+    function animate(){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      ctx.clearRect(0,0,w,h);ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
+      if(!flatPoints.length)return;
+      ctx.save();
+      ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.lineJoin="round";ctx.lineCap="round";
+      ctx.shadowColor="#fff";ctx.shadowBlur=18;ctx.beginPath();
+      let started=false;const maxIdx=Math.min(Math.floor(currentIndex),flatPoints.length-1);
+      for(let i=0;i<=maxIdx;i++){const p=flatPoints[i];if(p.move||!started){ctx.moveTo(p.x,p.y);started=true;}else{ctx.lineTo(p.x,p.y);}}
+      ctx.stroke();ctx.restore();
+      const progress=(maxIdx+1)/flatPoints.length;const targetHints=Math.floor(progress*maxHints);
+      while(revealedIndices.length<targetHints){revealRandomLetter();}
+      if(currentIndex<flatPoints.length-1&&gameRunning){currentIndex+=SPEED;animationId=requestAnimationFrame(animate);}
+    }
+  </script>
+</body>
+</html>
